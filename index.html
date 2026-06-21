@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>okay i messed up 🥺</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+:root {
+  /* static */
+  --red: #ff6b6b;
+  --green: #4caf78;
+  /* theme tokens — updated by applyMoodTheme() */
+  --bg:        #0e0e1c;
+  --bg-card:   #16213e;
+  --bg-soft:   #1e2d4a;
+  --accent:    #e8a0b4;
+  --accent-deep:#c2607a;
+  --gold:      #d4a853;
+  --text-main: #f5eef5;
+  --text-muted:#a09ab0;
+  /* legacy aliases so existing selectors keep working */
+  --rose:      var(--accent);
+  --rose-deep: var(--accent-deep);
+  --navy:      var(--bg);
+  --navy-card: var(--bg-card);
+  --navy-soft: var(--bg-soft);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text-main);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 1.2s ease, color 0.8s ease;
+}
+#floaties {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%;
+  pointer-events:none; z-index:0; overflow:hidden;
+}
+.floatie {
+  position:absolute; bottom:-60px;
+  font-size:1.4rem;
+  animation: floatUp linear infinite;
+  opacity:0;
+}
+@keyframes floatUp {
+  0%   { transform:translateY(0) rotate(0deg); opacity:0; }
+  10%  { opacity:0.5; }
+  90%  { opacity:0.3; }
+  100% { transform:translateY(-110vh) rotate(360deg); opacity:0; }
+}
+
+/* ── LOGIN SCREEN ── */
+#loginScreen {
+  position:fixed; inset:0;
+  background:var(--navy);
+  z-index:100;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:2rem;
+}
+#loginScreen h1 {
+  font-family:'Playfair Display',serif;
+  font-size:2rem;
+  color:var(--rose);
+  margin-bottom:0.5rem;
+  text-align:center;
+}
+#loginScreen p {
+  color:var(--text-muted);
+  font-size:0.88rem;
+  margin-bottom:2rem;
+  text-align:center;
+  font-style:italic;
+}
+.pin-input {
+  width:100%;
+  max-width:280px;
+  padding:0.85rem 1.2rem;
+  background:var(--navy-card);
+  border:1px solid rgba(232,160,180,0.25);
+  border-radius:12px;
+  color:var(--text-main);
+  font-family:'DM Sans',sans-serif;
+  font-size:1.1rem;
+  text-align:center;
+  letter-spacing:0.3em;
+  outline:none;
+  margin-bottom:1rem;
+}
+.pin-input:focus { border-color:var(--rose-deep); }
+.login-btn {
+  width:100%; max-width:280px;
+  padding:0.85rem;
+  background:var(--rose-deep);
+  border:none;
+  border-radius:12px;
+  color:#fff;
+  font-family:'DM Sans',sans-serif;
+  font-size:0.95rem;
+  font-weight:500;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.login-btn:hover { opacity:0.88; transform:translateY(-1px); }
+.login-btn:active { transform:scale(0.98); }
+.login-error {
+  color:var(--red);
+  font-size:0.8rem;
+  margin-top:0.75rem;
+  min-height:1.2em;
+}
+
+/* ── APP ── */
+#app { display:none; position:relative; z-index:1; }
+.page {
+  max-width:680px;
+  margin:0 auto;
+  padding:1.5rem 1.5rem 6rem;
+}
+.who-badge {
+  text-align:center;
+  padding:0.6rem 1.2rem;
+  background:var(--navy-card);
+  border:1px solid rgba(232,160,180,0.15);
+  border-radius:30px;
+  font-size:0.75rem;
+  color:var(--text-muted);
+  display:inline-block;
+  margin:0 auto 1.5rem;
+  letter-spacing:0.08em;
+}
+.who-wrap { text-align:center; }
+.logout-link {
+  font-size:0.7rem;
+  color:var(--text-muted);
+  cursor:pointer;
+  text-decoration:underline;
+  margin-left:0.75rem;
+  opacity:0.5;
+}
+.logout-link:hover { opacity:1; }
+.hero { text-align:center; padding:2rem 0 2rem; }
+.hero-heart {
+  font-size:4rem; display:block; margin-bottom:1rem;
+  animation:heartPulse 2s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px rgba(232,160,180,0.35));
+}
+@keyframes heartPulse {
+  0%,100% { transform:scale(1); }
+  50% { transform:scale(1.1); }
+}
+.hero h1 {
+  font-family:'Playfair Display',serif;
+  font-size:2rem; color:var(--rose); line-height:1.25; margin-bottom:0.6rem;
+}
+.hero p { color:var(--text-muted); font-size:0.9rem; line-height:1.7; font-style:italic; }
+.section-label {
+  font-size:0.68rem; letter-spacing:0.2em;
+  text-transform:uppercase; color:var(--gold); margin-bottom:0.4rem;
+}
+.card {
+  background:var(--bg-card);
+  border:1px solid rgba(232,160,180,0.1);
+  border-radius:16px;
+  padding:1.4rem;
+  margin-bottom:1.2rem;
+  transition: background 1.2s ease, border-color 1.2s ease;
+}
+.card h2 {
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem; color:var(--text-main); margin-bottom:0.3rem;
+}
+.card .sub {
+  font-size:0.8rem; color:var(--text-muted);
+  margin-bottom:1.1rem; line-height:1.5;
+}
+
+/* ── LIVES ── */
+.lives-row {
+  display:flex; gap:0.6rem;
+  justify-content:center; margin:0.8rem 0 1rem; flex-wrap:wrap;
+}
+.life-heart {
+  font-size:2rem; transition:all 0.3s;
+  filter:drop-shadow(0 0 5px rgba(232,160,180,0.25));
+}
+.life-heart.dead { filter:grayscale(1) opacity(0.3); transform:scale(0.85); }
+@keyframes heartBreak {
+  0%  { transform:scale(1.3); }
+  40% { transform:scale(0.8) rotate(-10deg); }
+  100%{ transform:scale(0.85); filter:grayscale(1) opacity(0.3); }
+}
+.life-heart.dying { animation:heartBreak 0.5s ease forwards; }
+
+.btn-row { display:flex; gap:0.6rem; flex-wrap:wrap; }
+.action-btn {
+  flex:1; min-width:120px;
+  padding:0.8rem 0.5rem;
+  background:transparent;
+  border:1px solid;
+  border-radius:10px;
+  font-family:'DM Sans',sans-serif;
+  font-size:0.82rem; font-weight:500;
+  cursor:pointer; transition:all 0.2s;
+  line-height:1.4; text-align:center;
+}
+.action-btn:hover { transform:translateY(-1px); }
+.action-btn:active { transform:scale(0.97); }
+.action-btn:disabled { opacity:0.3; cursor:not-allowed; transform:none !important; }
+.btn-red  { border-color:rgba(255,107,107,0.4); color:var(--red); }
+.btn-red:hover  { background:rgba(255,107,107,0.07); border-color:rgba(255,107,107,0.7); }
+.btn-pink { border-color:rgba(232,160,180,0.4); color:var(--rose); }
+.btn-pink:hover { background:rgba(232,160,180,0.07); border-color:rgba(232,160,180,0.7); }
+.btn-gold { border-color:rgba(212,168,83,0.4); color:var(--gold); }
+.btn-gold:hover { background:rgba(212,168,83,0.07); border-color:rgba(212,168,83,0.7); }
+.btn-green { border-color:rgba(76,175,120,0.4); color:var(--green); }
+.btn-green:hover { background:rgba(76,175,120,0.07); border-color:rgba(76,175,120,0.7); }
+.lives-info {
+  text-align:center; font-size:0.78rem;
+  color:var(--text-muted); margin-top:0.7rem;
+}
+.lives-info span { color:var(--rose); }
+.punishment-box {
+  display:none; text-align:center;
+  padding:0.9rem; margin-top:1rem;
+  background:rgba(255,107,107,0.05);
+  border:1px dashed rgba(255,107,107,0.3);
+  border-radius:10px;
+  font-size:0.87rem; color:var(--red); line-height:1.6;
+}
+
+/* ── MOOD METER ── */
+.meter-ends {
+  display:flex; justify-content:space-between;
+  font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem;
+}
+input[type="range"] {
+  -webkit-appearance:none; appearance:none;
+  width:100%; height:5px; border-radius:99px;
+  background:linear-gradient(to right, var(--rose-deep) 0%, var(--rose-deep) var(--val,20%), rgba(255,255,255,0.1) var(--val,20%));
+  outline:none; cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:22px; height:22px; border-radius:50%;
+  background:var(--rose);
+  border:3px solid var(--navy);
+  box-shadow:0 0 8px rgba(232,160,180,0.5);
+  cursor:grab; transition:transform 0.2s;
+}
+input[type="range"]::-webkit-slider-thumb:active { cursor:grabbing; transform:scale(1.2); }
+input[type="range"]:disabled { opacity:0.4; cursor:not-allowed; }
+input[type="range"]:disabled::-webkit-slider-thumb { cursor:not-allowed; }
+.meter-emoji { text-align:center; font-size:2.4rem; margin:0.6rem 0 0.2rem; transition:all 0.3s; }
+.meter-caption { text-align:center; font-size:0.8rem; color:var(--text-muted); font-style:italic; min-height:1.2em; }
+
+/* ── FORGIVE ── */
+.forgive-status {
+  text-align:center; padding:0.8rem;
+  border-radius:10px; font-size:0.88rem;
+  line-height:1.6; margin-top:0.5rem;
+}
+.forgive-status.pending  { background:rgba(212,168,83,0.07); border:1px solid rgba(212,168,83,0.25); color:var(--gold); }
+.forgive-status.forgiven { background:rgba(76,175,120,0.07); border:1px solid rgba(76,175,120,0.25); color:var(--green); }
+.forgive-status.none     { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); color:var(--text-muted); }
+
+/* ── NOTE ── */
+.note-box {
+  background:var(--bg-soft);
+  border-left:3px solid var(--accent-deep);
+  border-radius:0 10px 10px 0;
+  padding:1rem 1.25rem;
+  font-size:0.85rem; color:var(--text-muted);
+  line-height:1.75; font-style:italic;
+  white-space:pre-wrap;
+  transition: background 1.2s ease;
+}
+textarea.note-edit {
+  width:100%;
+  background:var(--bg-soft);
+  border:1px solid rgba(232,160,180,0.2);
+  border-radius:10px;
+  padding:1rem;
+  color:var(--text-main);
+  font-family:'DM Sans',sans-serif;
+  font-size:0.85rem;
+  line-height:1.75;
+  resize:vertical; min-height:120px; outline:none;
+  transition: background 1.2s ease;
+}
+textarea.note-edit:focus { border-color:var(--accent-deep); }
+
+/* ── STREAK ── */
+.streak-center { text-align:center; padding:0.75rem 0; }
+.streak-num {
+  font-family:'Playfair Display',serif;
+  font-size:3.5rem; color:var(--gold);
+  display:block; line-height:1;
+}
+.streak-lbl { font-size:0.78rem; color:var(--text-muted); margin-top:0.3rem; display:block; }
+
+/* ── LOG ── */
+.log-entry {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0.55rem 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:0.8rem;
+}
+.log-entry span { color:var(--text-muted); }
+
+/* ── TOAST ── */
+.toast {
+  position:fixed; bottom:1.5rem; left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--navy-card);
+  border:1px solid rgba(232,160,180,0.2);
+  border-radius:30px; padding:0.6rem 1.4rem;
+  font-size:0.83rem; color:var(--text-main);
+  white-space:nowrap; z-index:999;
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events:none;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ── BURST ── */
+.burst { position:fixed; top:50%; left:50%; pointer-events:none; z-index:9999; font-size:2rem; }
+.burst-piece { position:absolute; animation:burstOut 0.8s ease-out forwards; }
+@keyframes burstOut {
+  from { transform:translate(0,0) scale(1); opacity:1; }
+  to   { transform:var(--tx) scale(0.3); opacity:0; }
+}
+@keyframes shake {
+  0%,100% { transform:translateX(0); }
+  20%     { transform:translateX(-6px); }
+  40%     { transform:translateX(6px); }
+  60%     { transform:translateX(-4px); }
+  80%     { transform:translateX(4px); }
+}
+.shaking { animation:shake 0.4s ease; }
+
+.divider { height:1px; background:rgba(255,255,255,0.05); margin:0.3rem 0 1rem; }
+.footer { text-align:center; padding-top:2rem; font-size:0.72rem; color:var(--text-muted); opacity:0.4; }
+
+/* loading spinner */
+.spinner {
+  width:36px; height:36px;
+  border:3px solid rgba(232,160,180,0.15);
+  border-top-color:var(--rose);
+  border-radius:50%;
+  animation:spin 0.8s linear infinite;
+  margin:2rem auto;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="floaties"></div>
+
+<!-- ════════════════ LOGIN ════════════════ -->
+<div id="loginScreen">
+  <span style="font-size:3rem; margin-bottom:1rem;">🔐</span>
+  <h1 style="font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--accent); margin-bottom:0.5rem; text-align:center;">our little site</h1>
+  <p>enter your PIN to continue</p>
+  <input class="pin-input" type="password" id="pinInput" maxlength="8"
+         placeholder="••••" inputmode="numeric"
+         onkeydown="if(event.key==='Enter') doLogin()">
+  <button class="login-btn" onclick="doLogin()">enter →</button>
+  <div class="login-error" id="loginError"></div>
+</div>
+
+<!-- ════════════════ APP ════════════════ -->
+<div id="app">
+  <div class="page">
+
+    <div class="who-wrap" style="margin-top:1rem;">
+      <span class="who-badge" id="whoBadge">—</span>
+      <span class="logout-link" onclick="doLogout()">logout</span>
+    </div>
+
+    <div class="hero">
+      <span class="hero-heart" id="mainHeart">❤️‍🩹</span>
+      <h1 id="heroTitle">okay, i messed up.<br><em>again.</em></h1>
+      <p id="heroSub">you have full control of this page.</p>
+    </div>
+
+    <!-- NOTE -->
+    <div class="card" id="noteCard">
+      <p class="section-label">his note</p>
+      <h2>what he should've done</h2>
+      <div class="divider"></div>
+      <div class="note-box" id="noteDisplay">loading...</div>
+      <!-- boyfriend only -->
+      <div id="noteEditWrap" style="display:none; margin-top:0.8rem;">
+        <textarea class="note-edit" id="noteTextarea" rows="5" placeholder="write your honest note here..."></textarea>
+        <button class="action-btn btn-gold" style="width:100%; margin-top:0.6rem;" onclick="saveNote()">save note 💌</button>
+      </div>
+    </div>
+
+    <!-- LIVES -->
+    <div class="card" id="livesCard">
+      <p class="section-label" id="livesLabel">her power</p>
+      <h2>remaining lives</h2>
+      <p class="sub" id="livesSub">
+        every time he pulls a disappearing act — a life goes.
+        all 5 gone and he owes you whatever punishment you decide.
+      </p>
+      <div class="lives-row" id="livesRow"></div>
+
+      <!-- girlfriend buttons -->
+      <div id="gfLivesButtons" class="btn-row" style="display:none;">
+        <button class="action-btn btn-red" onclick="takeLife()">
+          💀 fuck him<br><span style="font-size:0.72rem; opacity:0.7;">he messed up again</span>
+        </button>
+        <button class="action-btn btn-pink" onclick="naughtyFuck()">
+          😏 fuck him<br><span style="font-size:0.72rem; opacity:0.7;">the good kind — you're in a mood</span>
+        </button>
+      </div>
+
+      <div class="lives-info" id="livesInfo"></div>
+      <div class="punishment-box" id="punishBox">
+        💀 all lives gone. he's fully at your mercy.<br>
+        name your punishment. he already agreed.
+      </div>
+    </div>
+
+    <!-- MOOD METER -->
+    <div class="card">
+      <p class="section-label">current mood</p>
+      <h2 id="meterTitle">how mad are you?</h2>
+      <p class="sub" id="meterSub">slide it wherever you actually are.</p>
+      <div id="moodStatusBf" style="display:none; font-size:0.82rem; font-weight:500; margin-bottom:0.9rem; padding:0.5rem 0.9rem; border-radius:8px;"></div>
+      <div class="meter-ends">
+        <span>☠️ absolutely furious</span>
+        <span>🥰 we're okay</span>
+      </div>
+      <input type="range" min="0" max="100" value="20" id="moodSlider"
+             oninput="onSliderMove(this.value)" onchange="saveMood(this.value)">
+      <div class="meter-emoji" id="meterEmoji">😤</div>
+      <div class="meter-caption" id="meterCaption">still pretty mad. fair.</div>
+    </div>
+
+    <!-- FORGIVE SECTION -->
+    <div class="card" id="forgiveCard">
+      <p class="section-label" id="forgiveLabel">forgiveness</p>
+      <h2 id="forgiveTitle">—</h2>
+      <p class="sub" id="forgiveSub">—</p>
+      <div id="forgiveArea"></div>
+    </div>
+
+    <!-- POKE (boyfriend only) -->
+    <div class="card" id="pokeCard" style="display:none;">
+      <p class="section-label">poke her</p>
+      <h2>are we okay yet?</h2>
+      <p class="sub">sends her a cute message on WhatsApp. once a day max — no spamming.</p>
+      <button class="action-btn btn-gold" style="width:100%;" id="pokeBtn" onclick="sendPoke()">
+        🥺 send "are you still mad at me?"
+      </button>
+      <div style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin-top:0.6rem;" id="pokeCooldown"></div>
+    </div>
+
+    <!-- STREAK -->
+    <div class="card">
+      <p class="section-label">the streak</p>
+      <h2>days since last incident</h2>
+      <p class="sub">60 clean days = one life restored.</p>
+      <div class="streak-center">
+        <span class="streak-num" id="streakNum">—</span>
+        <span class="streak-lbl" id="streakLbl">days clean</span>
+      </div>
+      <div class="btn-row" id="streakBtns" style="display:none; margin-top:1rem;">
+        <button class="action-btn btn-red" onclick="resetStreak()">💀 reset — he did it again</button>
+        <button class="action-btn btn-pink" onclick="checkLifeRestore()">🔁 check life restore</button>
+      </div>
+    </div>
+
+    <!-- INCIDENT LOG -->
+    <div class="card">
+      <p class="section-label">the record</p>
+      <h2>incident log</h2>
+      <p class="sub">every time a life was taken. transparent.</p>
+      <div id="incidentLog"></div>
+      <div id="logEmpty" style="font-size:0.8rem; color:var(--text-muted); font-style:italic; padding:0.4rem 0;">
+        no incidents yet 🤞
+      </div>
+    </div>
+
+    <div class="footer">made with guilt, love, and mild panic 💌</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════ SCRIPT ════════════════ -->
+<script>
+// ══════════════════════════════════════════
+// 🔧 CONFIGURE THESE
+// ══════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC5JpezXhbhdl06PiMgaPgC82aYPro04fQ",
+  authDomain: "akuu-26.firebaseapp.com",
+  projectId: "akuu-26",
+  storageBucket: "akuu-26.firebasestorage.app",
+  messagingSenderId: "363719323568",
+  appId: "1:363719323568:web:1343a499802c90e17ef075",
+  measurementId: "G-433HTD9CW1"
+};
+const PIN_BF   = "0311";   // ← your PIN
+const PIN_GF   = "2627";   // ← her PIN
+const WA_NUMBER = "919210899444"; // ← her WhatsApp (no +)
+const TOTAL_LIVES = 5;
+// ══════════════════════════════════════════
+
+let db, role = null, unsubscribe = null;
+
+const PING_MSGS = [
+  "hey... are you still mad at me? 🥺",
+  "just checking... a little less furious maybe? 🥺",
+  "i'm sorry. again. are we okay? 💔",
+  "please. i miss you being okay with me 😔",
+  "update: still sorry. still thinking about you. 🙏",
+];
+
+const MOOD_STATES = [
+  { max:15,  emoji:"☠️",  text:"okay so still absolutely furious." },
+  { max:30,  emoji:"😤",  text:"giving the full silent treatment." },
+  { max:45,  emoji:"😒",  text:"somewhere between annoyed and exhausted." },
+  { max:55,  emoji:"😐",  text:"neutral. he's on thin ice." },
+  { max:68,  emoji:"🙄",  text:"softening. not saying it out loud though." },
+  { max:80,  emoji:"😊",  text:"okay maybe a little bit okay." },
+  { max:92,  emoji:"🥺",  text:"getting there. slowly." },
+  { max:100, emoji:"🥰",  text:"okay fine. we're okay. don't mess it up." },
+];
+
+// ── Mood Tiers (theme + hero + bf status) ──
+const MOOD_TIERS = [
+  {
+    max: 20,
+    bg:"#0b0b14", bgCard:"#130a12", bgSoft:"#1a0d1a",
+    accent:"#c96b6b", accentDeep:"#a04040",
+    textMain:"#f0e0e0", textMuted:"#8a7070",
+    floaties:["💀","🖤","😡","🔥","☠️","😤"],
+    gf:{ emoji:"😤", title:"oh he did NOT.", sub:"yeah. you have every right to be mad." },
+    bf:{ emoji:"💀", title:"you are so cooked.", sub:"she is absolutely furious. do not text her yet." },
+    bfStatus:{ text:"bro you are cooked 💀 tread very carefully.", bg:"rgba(201,107,107,0.08)", color:"#c96b6b" },
+  },
+  {
+    max: 40,
+    bg:"#0e0e1c", bgCard:"#16213e", bgSoft:"#1e2d4a",
+    accent:"#e8a0b4", accentDeep:"#c2607a",
+    textMain:"#f5eef5", textMuted:"#a09ab0",
+    floaties:["💔","😔","🖤","😒","🌧️","💌"],
+    gf:{ emoji:"😒", title:"he did it again.\nof course.", sub:"the nerve." },
+    bf:{ emoji:"💔", title:"okay, i messed up.\nagain.", sub:"this is on me. i know." },
+    bfStatus:{ text:"she's still pretty mad. be patient, don't push it.", bg:"rgba(194,96,122,0.08)", color:"#c2607a" },
+  },
+  {
+    max: 60,
+    bg:"#10101e", bgCard:"#181828", bgSoft:"#1f2035",
+    accent:"#d4a853", accentDeep:"#b8893a",
+    textMain:"#f0ece0", textMuted:"#9a9280",
+    floaties:["😐","💭","🌙","⭐","🕯️","💛"],
+    gf:{ emoji:"😐", title:"still thinking about it.", sub:"not there yet. but also not not getting there." },
+    bf:{ emoji:"❤️‍🩹", title:"things are... complicated.", sub:"stay steady. don't mess this up." },
+    bfStatus:{ text:"lukewarm. not great, not terrible. stay steady.", bg:"rgba(212,168,83,0.08)", color:"#d4a853" },
+  },
+  {
+    max: 80,
+    bg:"#130f1a", bgCard:"#1e1525", bgSoft:"#261b30",
+    accent:"#d4a0c0", accentDeep:"#b07898",
+    textMain:"#f5eaf0", textMuted:"#a090a0",
+    floaties:["🌸","💕","✨","😊","🌷","💗"],
+    gf:{ emoji:"🌸", title:"okay fine, softening.\na little.", sub:"don't make it weird." },
+    bf:{ emoji:"🌸", title:"we're getting somewhere.", sub:"she's warming up. keep going." },
+    bfStatus:{ text:"she's warming up 🌸 keep being good, it's working.", bg:"rgba(212,160,192,0.08)", color:"#d4a0c0" },
+  },
+  {
+    max: 100,
+    bg:"#1a1018", bgCard:"#251620", bgSoft:"#301c2a",
+    accent:"#e8b4c8", accentDeep:"#c8809c",
+    textMain:"#fceef5", textMuted:"#b090a0",
+    floaties:["🥰","💕","✨","💖","🌸","🎀"],
+    gf:{ emoji:"🥰", title:"okay fine.\nwe're okay.", sub:"don't ruin it." },
+    bf:{ emoji:"💕", title:"she said we're okay.\ndon't blow it.", sub:"you got lucky. be better." },
+    bfStatus:{ text:"you're good 🥰 she's okay. don't mess it up.", bg:"rgba(232,180,200,0.1)", color:"#e8b4c8" },
+  },
+];
+
+let currentTierIndex = -1;
+
+function getTier(mood) {
+  return MOOD_TIERS.find(t => mood <= t.max) || MOOD_TIERS[MOOD_TIERS.length-1];
+}
+
+function applyMoodTheme(mood) {
+  const tier = getTier(mood);
+  const newIdx = MOOD_TIERS.indexOf(tier);
+  if (newIdx === currentTierIndex) return;
+  currentTierIndex = newIdx;
+
+  const root = document.documentElement;
+  root.style.setProperty("--bg",          tier.bg);
+  root.style.setProperty("--bg-card",     tier.bgCard);
+  root.style.setProperty("--bg-soft",     tier.bgSoft);
+  root.style.setProperty("--accent",      tier.accent);
+  root.style.setProperty("--accent-deep", tier.accentDeep);
+  root.style.setProperty("--text-main",   tier.textMain);
+  root.style.setProperty("--text-muted",  tier.textMuted);
+  root.style.setProperty("--rose",        tier.accent);
+  root.style.setProperty("--rose-deep",   tier.accentDeep);
+  root.style.setProperty("--navy",        tier.bg);
+  root.style.setProperty("--navy-card",   tier.bgCard);
+  root.style.setProperty("--navy-soft",   tier.bgSoft);
+
+  // Hero — role-specific text
+  const view = role === "gf" ? tier.gf : tier.bf;
+  document.getElementById("mainHeart").textContent = view.emoji;
+  const parts = view.title.split("\n");
+  document.getElementById("heroTitle").innerHTML =
+    parts.length > 1 ? `${parts[0]}<br><em>${parts[1]}</em>` : view.title;
+  document.getElementById("heroSub").textContent = view.sub;
+
+  // BF status pill
+  const bfEl = document.getElementById("moodStatusBf");
+  if (role === "bf") {
+    bfEl.style.display = "block";
+    bfEl.style.background = tier.bfStatus.bg;
+    bfEl.style.color = tier.bfStatus.color;
+    bfEl.style.border = `1px solid ${tier.bfStatus.color}33`;
+    bfEl.textContent = tier.bfStatus.text;
+  }
+
+  window._floatiePool = tier.floaties;
+}
+
+// ── Firebase init ──
+firebase.initializeApp(FIREBASE_CONFIG);
+db = firebase.firestore();
+const DOC = db.collection("sorry").doc("state");
+
+// ── Login ──
+function doLogin() {
+  const pin = document.getElementById("pinInput").value.trim();
+  const err = document.getElementById("loginError");
+  if (pin === PIN_BF)      { role = "bf"; startApp(); }
+  else if (pin === PIN_GF) { role = "gf"; startApp(); }
+  else { err.textContent = "wrong PIN, try again 🙃"; setTimeout(()=>err.textContent="",2500); }
+}
+function doLogout() {
+  role = null;
+  if (unsubscribe) unsubscribe();
+  document.getElementById("app").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("pinInput").value = "";
+  sessionStorage.removeItem("srole");
+}
+// persist session
+const savedRole = sessionStorage.getItem("srole");
+if (savedRole) { role = savedRole; startApp(); }
+
+function startApp() {
+  sessionStorage.setItem("srole", role);
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  buildLayout();
+  subscribeToState();
+  spawnLoop();
+}
+
+// ── Layout differences ──
+function buildLayout() {
+  if (role === "gf") {
+    document.getElementById("whoBadge").textContent = "her dashboard 💕";
+    document.getElementById("gfLivesButtons").style.display = "flex";
+    document.getElementById("livesSub").textContent = "press whichever fuck him fits the moment 😌";
+    document.getElementById("meterTitle").textContent = "how mad are you?";
+    document.getElementById("meterSub").textContent = "slide it honestly. he can see this.";
+    document.getElementById("moodSlider").disabled = false;
+    document.getElementById("moodStatusBf").style.display = "none";
+    document.getElementById("forgiveLabel").textContent = "forgiveness";
+    document.getElementById("forgiveTitle").textContent = "forgive him?";
+    document.getElementById("forgiveSub").textContent = "only press this when you actually mean it.";
+    document.getElementById("pokeCard").style.display = "none";
+    document.getElementById("noteEditWrap").style.display = "none";
+    document.getElementById("streakBtns").style.display = "none";
+  } else {
+    document.getElementById("whoBadge").textContent = "his dashboard 🥺";
+    document.getElementById("gfLivesButtons").style.display = "none";
+    document.getElementById("livesSub").textContent = "she controls these. you can only watch.";
+    document.getElementById("meterTitle").textContent = "her current mood";
+    document.getElementById("meterSub").textContent = "read only — she sets this.";
+    document.getElementById("moodSlider").disabled = true;
+    document.getElementById("moodStatusBf").style.display = "block";
+    document.getElementById("forgiveLabel").textContent = "forgiveness";
+    document.getElementById("forgiveTitle").textContent = "ask for forgiveness";
+    document.getElementById("forgiveSub").textContent = "when you press this, she sees a forgive button on her page.";
+    document.getElementById("pokeCard").style.display = "block";
+    document.getElementById("noteEditWrap").style.display = "block";
+    document.getElementById("streakBtns").style.display = "none";
+  }
+  // hero text is driven by theme engine — apply a default tier at start
+  applyMoodTheme(20);
+}
+
+// ── Subscribe to Firestore ──
+function subscribeToState() {
+  unsubscribe = DOC.onSnapshot(snap => {
+    if (!snap.exists) {
+      DOC.set(defaultState());
+      return;
+    }
+    render(snap.data());
+  }, err => {
+    showToast("Firebase error — check config 🔧");
+    console.error(err);
+  });
+}
+
+function defaultState() {
+  return {
+    lives: TOTAL_LIVES,
+    mood: 20,
+    note: "I should've told you before I left. Not after. Not with a late text. Before.\n\nYou shouldn't have had to wonder where I was. That's not okay, and I know that.\n\nI'm working on it. This site is me trying to stay accountable — for both of us.",
+    streak_start: new Date().toISOString(),
+    incidents: [],
+    forgive_requested: false,
+    forgiven: false,
+    last_poke: null,
+  };
+}
+
+// ── Render ──
+function render(s) {
+  renderLives(s.lives);
+  renderMood(s.mood);
+  renderNote(s.note);
+  renderStreak(s.streak_start);
+  renderLog(s.incidents || []);
+  renderForgive(s.forgive_requested, s.forgiven);
+  renderPokeCooldown(s.last_poke);
+}
+
+function renderLives(lives) {
+  const row = document.getElementById("livesRow");
+  row.innerHTML = "";
+  for (let i = 0; i < TOTAL_LIVES; i++) {
+    const sp = document.createElement("span");
+    sp.className = "life-heart" + (i >= lives ? " dead" : "");
+    sp.id = "lh_" + i;
+    sp.textContent = i < lives ? "❤️" : "🖤";
+    row.appendChild(sp);
+  }
+  const info = document.getElementById("livesInfo");
+  const punish = document.getElementById("punishBox");
+  const heart = document.getElementById("mainHeart");
+  const gfBtns = document.getElementById("gfLivesButtons");
+
+  if (lives <= 0) {
+    info.innerHTML = '<span style="color:var(--red)">all lives gone. he belongs to you now.</span>';
+    punish.style.display = "block";
+    heart.textContent = "💀";
+  } else {
+    info.innerHTML = `<span>${lives}</span> of ${TOTAL_LIVES} lives remaining`;
+    punish.style.display = "none";
+    heart.textContent = lives <= 2 ? "💔" : "❤️‍🩹";
+  }
+}
+
+function renderMood(val) {
+  applyMoodTheme(val);
+  const slider = document.getElementById("moodSlider");
+  if (role === "bf") slider.value = val;
+  else slider.value = val;
+  slider.style.setProperty("--val", val + "%");
+  const state = MOOD_STATES.find(m => val <= m.max) || MOOD_STATES[MOOD_STATES.length-1];
+  document.getElementById("meterEmoji").textContent = state.emoji;
+  document.getElementById("meterCaption").textContent = state.text;
+}
+
+function renderNote(note) {
+  document.getElementById("noteDisplay").textContent = note || "";
+  if (role === "bf") document.getElementById("noteTextarea").value = note || "";
+}
+
+function renderStreak(start) {
+  const numEl = document.getElementById("streakNum");
+  const lblEl = document.getElementById("streakLbl");
+  if (!start) { numEl.textContent = "—"; lblEl.textContent = "no streak yet"; return; }
+  const days = Math.floor((Date.now() - new Date(start)) / 86400000);
+  numEl.textContent = days;
+  if (days === 0) lblEl.textContent = "just started. keep going.";
+  else if (days < 7) lblEl.textContent = `day ${days}. a start.`;
+  else if (days < 30) lblEl.textContent = `${days} days clean. getting better.`;
+  else if (days < 60) lblEl.textContent = `${days} days. ${60-days} more for a life back.`;
+  else lblEl.textContent = `${days} days 🎉 life restore unlocked!`;
+}
+
+function renderLog(incidents) {
+  const log = document.getElementById("incidentLog");
+  const empty = document.getElementById("logEmpty");
+  const normalized = (incidents || []).map(entry => typeof entry === "string" ? { ts: entry, type: "bad" } : entry);
+  if (!normalized.length) { log.innerHTML = ""; empty.style.display = "block"; return; }
+  empty.style.display = "none";
+  log.innerHTML = normalized.slice().reverse().map((entry, i) => {
+    const d = new Date(entry.ts);
+    const label = d.toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" });
+    const time  = d.toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit" });
+    if (entry.type === "good") {
+      return `<div class="log-entry"><span>❤️ he was a good boy</span><span>${label}, ${time}</span></div>`;
+    }
+    return `<div class="log-entry"><span>💔 incident #${normalized.length - i}</span><span>${label}, ${time}</span></div>`;
+  }).join("");
+}
+
+function renderForgive(requested, forgiven) {
+  const area = document.getElementById("forgiveArea");
+  if (role === "gf") {
+    if (forgiven) {
+      area.innerHTML = `<div class="forgive-status forgiven">✓ you've forgiven him 🥰<br><small style="opacity:0.7">you can revoke this if he messes up again</small></div>
+        <button class="action-btn btn-red" style="width:100%;margin-top:0.7rem;" onclick="revokeForgive()">revoke forgiveness 😤</button>`;
+    } else if (requested) {
+      area.innerHTML = `<div class="forgive-status pending">he's asking for forgiveness 🥺<br><small style="opacity:0.7">take your time. only when you're ready.</small></div>
+        <button class="action-btn btn-green" style="width:100%;margin-top:0.7rem;" onclick="grantForgive()">forgive him ❤️</button>`;
+    } else {
+      area.innerHTML = `<div class="forgive-status none">he hasn't asked yet. nothing to do here.</div>`;
+    }
+  } else {
+    if (forgiven) {
+      area.innerHTML = `<div class="forgive-status forgiven">🥰 she's forgiven you.<br><small style="opacity:0.7">don't mess it up this time.</small></div>`;
+    } else if (requested) {
+      area.innerHTML = `<div class="forgive-status pending">🙏 forgiveness requested — waiting for her.<br><small style="opacity:0.7">be patient.</small></div>
+        <button class="action-btn btn-red" style="width:100%;margin-top:0.7rem;" onclick="cancelForgiveRequest()">cancel request</button>`;
+    } else {
+      area.innerHTML = `<button class="action-btn btn-gold" style="width:100%;" onclick="requestForgive()">🙏 ask for forgiveness</button>`;
+    }
+  }
+}
+
+function renderPokeCooldown(last_poke) {
+  if (!last_poke) return;
+  const diff = Math.floor((Date.now() - new Date(last_poke)) / 86400000);
+  const el = document.getElementById("pokeCooldown");
+  if (diff < 1) {
+    const hrs = Math.ceil((new Date(last_poke).getTime() + 86400000 - Date.now()) / 3600000);
+    el.textContent = `⏳ next poke in ~${hrs}h`;
+    document.getElementById("pokeBtn").disabled = true;
+  } else {
+    el.textContent = "";
+    document.getElementById("pokeBtn").disabled = false;
+  }
+}
+
+// ── Actions ──
+async function update(patch) {
+  await DOC.set(patch, { merge: true });
+}
+
+function takeLife() {
+  if (role !== "gf") return;
+  DOC.get().then(snap => {
+    const s = snap.exists ? snap.data() : defaultState();
+    if (s.lives <= 0) return;
+    const lives = Math.max(0, s.lives - 1);
+    const incidents = [...(s.incidents||[]), { ts: new Date().toISOString(), type: "bad" }];
+    const mood = Math.max(0, (s.mood || 20) - 25);
+    update({ lives, incidents, streak_start: new Date().toISOString(), forgiven: false, mood });
+    animateLifeLost(lives);
+    burst(["💔","😤","🖤","😡"]);
+    shakeLives();
+    showToast(`💀 life taken. ${lives} remaining.`);
+  });
+}
+
+function naughtyFuck() {
+  if (role !== "gf") return;
+  DOC.get().then(snap => {
+    const s = snap.exists ? snap.data() : defaultState();
+    const lives = Math.min(TOTAL_LIVES, (s.lives || 0) + 1);
+    const incidents = [...(s.incidents||[]), { ts: new Date().toISOString(), type: "good" }];
+    const mood = Math.min(100, (s.mood || 20) + 15);
+    update({ lives, incidents, mood });
+    burst(["😏","💕","✨","🌸","🔥"]);
+    showToast("😏 good move. he was a good boy.", 2500);
+  });
+}
+
+function onSliderMove(val) {
+  if (role !== "gf") return;
+  applyMoodTheme(parseInt(val));
+  const slider = document.getElementById("moodSlider");
+  slider.style.setProperty("--val", val + "%");
+  const state = MOOD_STATES.find(m => val <= m.max) || MOOD_STATES[MOOD_STATES.length-1];
+  document.getElementById("meterEmoji").textContent = state.emoji;
+  document.getElementById("meterCaption").textContent = state.text;
+}
+
+function saveMood(val) {
+  if (role !== "gf") return;
+  update({ mood: parseInt(val) });
+}
+
+function saveNote() {
+  if (role !== "bf") return;
+  const txt = document.getElementById("noteTextarea").value.trim();
+  if (!txt) return;
+  update({ note: txt });
+  showToast("note saved 💌");
+}
+
+function requestForgive() {
+  if (role !== "bf") return;
+  update({ forgive_requested: true, forgiven: false });
+  showToast("🙏 forgiveness request sent to her.");
+}
+
+function cancelForgiveRequest() {
+  if (role !== "bf") return;
+  update({ forgive_requested: false });
+  showToast("request cancelled.");
+}
+
+function grantForgive() {
+  if (role !== "gf") return;
+  update({ forgiven: true, forgive_requested: false, mood: 100 });
+  burst(["❤️","🥰","✨","💕","🌸"]);
+  showToast("🥰 forgiven. he better not waste it.", 3000);
+}
+
+function revokeForgive() {
+  if (role !== "gf") return;
+  update({ forgiven: false });
+  showToast("forgiveness revoked 😤");
+}
+
+function sendPoke() {
+  if (role !== "bf") return;
+  DOC.get().then(snap => {
+    const s = snap.exists ? snap.data() : defaultState();
+    if (s.last_poke) {
+      const diff = Math.floor((Date.now() - new Date(s.last_poke)) / 86400000);
+      if (diff < 1) { showToast("can't spam. once a day only 😅"); return; }
+    }
+    const msg = PING_MSGS[Math.floor(Math.random() * PING_MSGS.length)];
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+    update({ last_poke: new Date().toISOString() });
+    showToast("🥺 message opened in WhatsApp!");
+  });
+}
+
+function resetStreak() {
+  if (role !== "bf") return;
+  if (!confirm("reset streak? this logs another incident.")) return;
+  DOC.get().then(snap => {
+    const s = snap.exists ? snap.data() : defaultState();
+    const incidents = [...(s.incidents||[]), new Date().toISOString()];
+    const lives = Math.max(0, (s.lives||0) - 1);
+    update({ streak_start: new Date().toISOString(), incidents, lives });
+    showToast("💀 streak reset. life taken.");
+  });
+}
+
+function checkLifeRestore() {
+  if (role !== "bf") return;
+  DOC.get().then(snap => {
+    const s = snap.exists ? snap.data() : defaultState();
+    if (!s.streak_start) { showToast("no streak started yet."); return; }
+    const days = Math.floor((Date.now() - new Date(s.streak_start)) / 86400000);
+    if (days >= 60) {
+      if ((s.lives||0) < TOTAL_LIVES) {
+        update({ lives: Math.min(TOTAL_LIVES, (s.lives||0) + 1) });
+        burst(["❤️","✨","🎉","💕"]);
+        showToast("❤️ 60 days! life restored. proud of you.", 3500);
+      } else { showToast("already at full lives 🎉"); }
+    } else { showToast(`${days} days clean. ${60-days} more needed.`); }
+  });
+}
+
+// ── Animations ──
+function animateLifeLost(remainingLives) {
+  const dying = document.getElementById("lh_" + remainingLives);
+  if (dying) {
+    dying.classList.add("dying");
+    setTimeout(() => { dying.textContent = "🖤"; dying.classList.remove("dying"); dying.classList.add("dead"); }, 500);
+  }
+}
+
+function shakeLives() {
+  const card = document.getElementById("livesCard");
+  card.classList.add("shaking");
+  setTimeout(() => card.classList.remove("shaking"), 400);
+}
+
+function burst(emojis) {
+  const c = document.createElement("div");
+  c.className = "burst";
+  document.body.appendChild(c);
+  emojis.forEach((e, i) => {
+    const angle = (i / emojis.length) * 360 * Math.PI / 180;
+    const dist = 80 + Math.random() * 60;
+    const tx = `translate(${Math.cos(angle)*dist}px,${Math.sin(angle)*dist}px)`;
+    const p = document.createElement("span");
+    p.className = "burst-piece";
+    p.textContent = e;
+    p.style.setProperty("--tx", tx);
+    p.style.animationDelay = (i * 0.05) + "s";
+    c.appendChild(p);
+  });
+  setTimeout(() => c.remove(), 1200);
+}
+
+function showToast(msg, dur=2800) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), dur);
+}
+
+// ── Floaties ──
+function spawnFloatie() {
+  const pool = window._floatiePool || ["💕","✨","🌸","💫","🥀","💔","😔","🌙","⭐","💌"];
+  const el = document.createElement("span");
+  el.className = "floatie";
+  el.textContent = pool[Math.floor(Math.random()*pool.length)];
+  el.style.left = (Math.random()*100)+"%";
+  const dur = 9 + Math.random()*10;
+  el.style.animationDuration = dur+"s";
+  el.style.animationDelay = (Math.random()*3)+"s";
+  document.getElementById("floaties").appendChild(el);
+  setTimeout(() => el.remove(), (dur+4)*1000);
+}
+
+function spawnLoop() {
+  spawnFloatie(); spawnFloatie();
+  setInterval(spawnFloatie, 2800);
+}
+</script>
+</body>
+</html>
